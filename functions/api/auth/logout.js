@@ -1,1 +1,2 @@
-import {json} from '../../_lib/http.js';import {clearCookie} from '../../_lib/auth.js';export async function onRequestPost(){return json({ok:true},200,{'set-cookie':clearCookie})}
+import {json} from '../../_lib/http.js';import {clearCookie} from '../../_lib/auth.js';
+export async function onRequestPost({request,env}){const t=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('srdm_session='))?.slice(13);if(t){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(h).run()}return json({ok:true},200,{'set-cookie':clearCookie})}
