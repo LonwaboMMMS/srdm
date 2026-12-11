@@ -1,22 +1,22 @@
 # Shop Reverb Daily Media
 
-A multipage digital commerce platform for Reverb Daily Media (Pty) Ltd, built for Cloudflare Pages, Pages Functions, D1 and R2.
+Multipage commerce platform foundation for Reverb Daily Media (Pty) Ltd.
 
-## Status
-Initial project scaffold. Payment, OAuth, email and production secrets must be configured before live transactions are enabled.
+## Stack
+Cloudflare Pages, Pages Functions, D1, R2, HTML/CSS/JavaScript, PayFast integration scaffolding.
 
-## Architecture
-- `public/`: independent HTML documents and shared browser assets.
-- `functions/api/`: Cloudflare Pages Functions API.
-- `migrations/`: D1 schema migrations.
-- `wrangler.toml`: Cloudflare Pages bindings and local development configuration.
+## Structure
+- public/: independent HTML pages and shared assets
+- functions/api/: server-side API routes
+- migrations/: D1 schema
+- docs/: deployment and integration setup
 
-## Local development
-1. Install Node.js 20+ and Wrangler: `npm install`.
-2. Copy `.dev.vars.example` to `.dev.vars` and supply local secrets.
-3. Create the D1 database and update `database_id` in `wrangler.toml`.
-4. Apply migrations: `npx wrangler d1 migrations apply srdm-db --local`.
-5. Run: `npm run dev`.
+## Local setup
+1. Install Node.js 20+.
+2. Run npm install.
+3. Copy .dev.vars.example to .dev.vars and fill local secrets.
+4. Create D1 database, set database_id in wrangler.toml.
+5. Run npm run db:local.
+6. Run npm run dev.
 
-## Deployment
-See `docs/DEPLOYMENT.md` and `docs/INTEGRATIONS.md`. Never commit `.dev.vars`, API secrets, private keys, or production credentials.
+See docs/DEPLOYMENT.md and docs/INTEGRATIONS.md. Recurring PayFast, Google OAuth, transactional email and R2 protected file delivery are not live yet. Do not accept production orders until these are implemented and tested.
