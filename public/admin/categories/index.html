@@ -1,1 +1,36 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Categories | Shop RDM</title><link rel="stylesheet" href="/assets/css/styles.css"></head><body><main class="shell page"><a href="/admin">← Admin</a><h1 class="page-title">Categories</h1><div class="empty">Category management endpoint and editor still need implementation.</div></main><script src="/assets/js/site-ui.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Category Management | Shop Reverb Daily</title><link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+<main class="shell page">
+<div class="admin-heading"><div><a href="/admin/">← Admin</a><h1 class="page-title">Category management</h1><p class="muted">Organise the products in your store.</p></div><span class="preview-status">D1 DATABASE</span></div>
+<div id="category-message" class="notice" role="status" hidden></div>
+<section class="category-workspace">
+<div class="panel category-editor">
+<div class="category-editor-head"><div><span class="eyebrow">CATEGORY EDITOR</span><h2 id="editor-title">Add a category</h2></div><button type="button" class="button secondary-button" id="reset-category">Clear</button></div>
+<form id="category-form" class="form">
+<input type="hidden" name="id">
+<label>Category name<input name="name" id="category-name" maxlength="100" required placeholder="e.g. Website Services"></label>
+<label>URL slug<input name="slug" id="category-slug" maxlength="120" required placeholder="website-services"></label>
+<p class="field-help">Used in the category URL. Use lowercase letters, numbers and hyphens.</p>
+<label>Description<textarea name="description" rows="4" maxlength="500" placeholder="Briefly describe what customers will find here."></textarea></label>
+<label>Category image URL<input name="image_url" type="url" placeholder="https://..."></label>
+<div class="category-form-grid">
+<label>Status<select name="status"><option value="active">Active</option><option value="draft">Draft</option></select></label>
+<label>Display order<input name="sort_order" type="number" min="0" step="1" value="0"></label>
+</div>
+<div class="category-form-actions"><button type="submit" id="save-category">Save category</button><button type="button" class="text-button" id="cancel-edit" hidden>Cancel editing</button></div>
+</form>
+</section>
+<section class="category-list-section">
+<div class="section-head"><div><span class="eyebrow">STORE STRUCTURE</span><h2>Categories <span id="category-count" class="category-count">0</span></h2></div><input id="category-search" class="category-search" type="search" placeholder="Search categories" aria-label="Search categories"></div>
+<div id="category-list" class="category-list"><div class="empty">Loading categories…</div></div>
+</section>
+</div>
+<p class="category-footnote">Categories are stored in D1. Deleting a category is blocked while products are assigned to it, so you don't accidentally orphan products.</p>
+</main>
+<script src="/assets/js/categories.js"></script><script src="/assets/js/site-ui.js"></script>
+</body></html>
