@@ -1,1 +1,68 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manual domain registration, expiry and renewal tracking needs implementation.omains | Shop RDM</title><link rel="stylesheet" href="/assets/css/styles.css"></head><body><main class="shell page"><a href="/admin">← Admin</a><h1 class="page-title">Domains</h1><div class="empty">D</div></main><script src="/assets/js/site-ui.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domain management | Shop RDM</title><link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+<main class="shell page domain-admin">
+<a href="/admin">← Admin</a>
+<div class="admin-heading"><div><span class="eyebrow">SERVICE FULFILMENT</span><h1 class="page-title">Domain management</h1><p class="muted">Track paid domain packages and assign registered domains to customer accounts.</p></div><span class="preview-status">PREVIEW MODE</span></div>
+<div class="notice domain-notice"><b>Manual registration workflow</b><p>Customers purchase a domain package through the store. Their paid order will appear in the queue below. You register the domain separately, then assign it to their account here.</p></div>
+<section class="domain-section">
+<div class="section-head"><div><span class="eyebrow">ORDER FULFILMENT</span><h2>Awaiting registration</h2></div><span class="domain-count" id="pending-count">0 orders</span></div>
+<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Package</th><th>Order date</th><th>Payment</th><th>Status</th></tr></thead><tbody id="domain-orders"><tr><td colspan="5">Paid domain-package orders will appear here once checkout and order records are connected.</td></tr></tbody></table></div>
+</section>
+<section class="domain-section">
+<div class="section-head"><div><span class="eyebrow">CUSTOMER ACCOUNT</span><h2>Assign a registered domain</h2></div></div>
+<form id="domain-form" class="form domain-form">
+<label>Customer name<input name="customer_name" required placeholder="Customer or account holder"></label>
+<label>Customer email<input name="customer_email" type="email" required placeholder="The email used for their store account"></label>
+<label>Registered domain<input name="domain" required placeholder="example.co.za"></label>
+<div class="domain-form-grid">
+<label>Registration date<input name="registered_at" type="date" required></label>
+<label>Expiry / renewal date<input name="expires_at" type="date"></label>
+</div>
+<label>Domain status<select name="status"><option value="active">Active</option><option value="pending">Pending setup</option><option value="suspended">Suspended</option><option value="expired">Expired</option></select></label>
+<label>Internal notes<textarea name="notes" rows="3" placeholder="Registrar, DNS details or fulfilment notes (do not enter passwords)"></textarea></label>
+<button type="submit">＋ Add domain to account</button>
+<p id="domain-message" class="muted" aria-live="polite"></p>
+</form>
+</section>
+<section class="domain-section">
+<div class="section-head"><div><span class="eyebrow">DOMAIN DIRECTORY</span><h2>Assigned domains</h2></div><span class="domain-count" id="assigned-count">0 domains</span></div>
+<div class="table-wrap"><table><thead><tr><th>Domain</th><th>Customer</th><th>Email</th><th>Expiry</th><th>Status</th></tr></thead><tbody id="assigned-domains"><tr><td colspan="5">No domains have been assigned in this browser yet.</td></tr></tbody></table></div>
+</section>
+<p class="domain-preview-note">Preview limitation: entries are currently saved in this browser only. They are not shared with customers or other devices until the secure account and database backend is connected. Paid orders will also need to feed this queue from the order system.</p>
+</main>
+<script src="/assets/js/site-ui.js"></script>
+<script>
+(()=>{
+const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
+const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const orders=read('srdm_domain_orders').filter(o=>String(o.payment_status||o.payment||'').toLowerCase()==='paid');
+const assigned=read('srdm_customer_domains');
+const orderBody=document.querySelector('#domain-orders');
+document.querySelector('#pending-count').textContent=orders.length+' orders';
+if(orders.length)orderBody.innerHTML=orders.map(o=>'<tr><td>'+esc(o.customer_name||o.customer_email||'Customer')+'<br><small>'+esc(o.customer_email||'')+'</small></td><td>'+esc(o.package_name||o.product_name||'Domain package')+'</td><td>'+esc(o.created_at||o.order_date||'—')+'</td><td>Paid</td><td>Awaiting registration</td></tr>').join('');
+const assignedBody=document.querySelector('#assigned-domains');
+const renderAssigned=()=>{
+const list=read('srdm_customer_domains');
+document.querySelector('#assigned-count').textContent=list.length+' domains';
+assignedBody.innerHTML=list.length?list.map(d=>'<tr><td><b>'+esc(d.domain)+'</b></td><td>'+esc(d.customer_name)+'</td><td>'+esc(d.customer_email)+'</td><td>'+esc(d.expires_at||'—')+'</td><td><span class="tag">'+esc(d.status||'active')+'</span></td></tr>').join(''):'<tr><td colspan="5">No domains have been assigned in this browser yet.</td></tr>';
+};
+renderAssigned();
+document.querySelector('#domain-form').addEventListener('submit',e=>{
+e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());
+data.domain=data.domain.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'');
+if(!data.domain.includes('.')){document.querySelector('#domain-message').textContent='Enter a valid domain name.';return}
+data.created_at=new Date().toISOString();
+const list=read('srdm_customer_domains');
+if(list.some(d=>d.domain===data.domain)){document.querySelector('#domain-message').textContent='That domain is already listed.';return}
+list.push(data);localStorage.setItem('srdm_customer_domains',JSON.stringify(list));
+document.querySelector('#domain-message').textContent='Domain added to this browser’s account directory preview.';
+e.currentTarget.reset();renderAssigned();
+});
+})();
+</script>
+</body></html>
