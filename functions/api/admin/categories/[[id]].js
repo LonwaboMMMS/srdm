@@ -39,8 +39,14 @@ export async function onRequest({ request, env, params }) {
     }
     if (request.method === "DELETE") {
       if (!id) return json({ error: "Category ID is required." }, 400);
-      const linked = await env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE category_id=?").bind(id).first();
-      if (linked?.total) return json({ error: "This category has " + linked.total + " assigned product(s). Reassign those products before deleting it." }, 409);
+      const productsTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='products'").first();
+      if (productsTable) {
+        const columns = await env.DB.prepare("PRAGMA table_info(products)").all();
+        if ((columns.results || []).some(column => column.name === "category_id")) {
+          const linked = await env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE category_id=?").bind(id).first();
+          if (linked?.total) return json({ error: "This category has " + linked.total + " assigned product(s). Reassign those products before deleting it." }, 409);
+        }
+      }
       const result = await env.DB.prepare("DELETE FROM categories WHERE id=?").bind(id).run();
       if (!result.meta?.changes) return json({ error: "Category not found." }, 404);
       return json({ success: true });
