@@ -1,2 +1,0 @@
-import {json} from '../_lib/http.js';
-export async function onRequestGet({env}){try{await env.DB.prepare('SELECT 1').first();return json({ok:true,service:'shop-rdm-api',database:'connected'})}catch{return json({ok:false,database:'unavailable'},503)}}

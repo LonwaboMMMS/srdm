@@ -1,1 +1,0 @@
-import {json} from '../../_lib/http.js';import {currentUser} from '../../_lib/auth.js';export async function onRequestGet({request,env}){const u=await currentUser(request,env);return json({user:u?{id:u.id,email:u.email,role:u.role,full_name:u.full_name}:null})}

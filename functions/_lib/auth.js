@@ -1,7 +1,0 @@
-import {fail} from './http.js';
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-export async function hashPassword(password,salt=crypto.getRandomValues(new Uint8Array(16))){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},k,256);return{hash:hex(bits),salt:hex(salt)}}
-export async function currentUser(request,env){const t=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('srdm_session='))?.slice(13);if(!t)return null;const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));return env.DB.prepare("SELECT u.id,u.email,u.role,u.status,p.full_name FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN customer_profiles p ON p.user_id=u.id WHERE s.token_hash=? AND s.expires_at>datetime('now') AND u.status='active'").bind(h).first()}
-export async function requireUser(req,env,role){const user=await currentUser(req,env);if(!user)return{error:fail('Authentication required',401)};if(role&&user.role!==role)return{error:fail('Administrator access required',403)};return{user}}
-export const sessionCookie=t=>`srdm_session=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=1209600`;
-export const clearCookie='srdm_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';

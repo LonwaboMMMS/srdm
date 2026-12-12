@@ -1,22 +1,19 @@
 # Shop Reverb Daily Media
 
-Multipage commerce platform foundation for Reverb Daily Media (Pty) Ltd.
+Static multipage storefront for Reverb Daily Media (Pty) Ltd.
 
-## Stack
-Cloudflare Pages, Pages Functions, D1, R2, HTML/CSS/JavaScript, PayFast integration scaffolding.
+## Current deployment mode
+This repository is currently configured as a **static Cloudflare Pages site**. It has no database, server functions, migrations, Wrangler configuration or server-side integrations.
 
-## Structure
-- public/: independent HTML pages and shared assets
-- functions/api/: server-side API routes
-- migrations/: D1 schema
-- docs/: deployment and integration setup
+## Cloudflare Pages
+- Repository: `LonwaboMMMS/srdm`
+- Root directory: `/`
+- Build command: leave blank
+- Build output directory: `public`
 
-## Local setup
-1. Install Node.js 20+.
-2. Run npm install.
-3. Copy .dev.vars.example to .dev.vars and fill local secrets.
-4. Create D1 database, set database_id in wrangler.toml.
-5. Run npm run db:local.
-6. Run npm run dev.
+## Current limitations
+The storefront pages and styling are retained. Product entries created in the admin interface are stored only in the current browser's local storage. They are not shared between devices or visitors and will not persist as a central catalogue.
 
-See docs/DEPLOYMENT.md and docs/INTEGRATIONS.md. Recurring PayFast, Google OAuth, transactional email and R2 protected file delivery are not live yet. Do not accept production orders until these are implemented and tested.
+Customer accounts, secure admin access, order processing, payment processing, subscriptions, email notifications and protected downloads are intentionally offline. Do not collect payment or customer credentials through this static version.
+
+A backend and database can be selected and connected manually in a later phase.
