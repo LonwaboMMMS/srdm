@@ -1,18 +1,1 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your domains | Shop RDM</title><link rel="stylesheet" href="/assets/css/styles.css"></head>
-<body><main class="shell page account-page account-domains">
-<a href="/account">← Account</a><span class="eyebrow">YOUR SERVICES</span><h1 class="page-title">Your domains</h1><p class="muted">Domains registered and managed through Reverb Daily Media will be listed here.</p>
-<div id="account-domain-list" class="account-domain-list"><div class="empty">Your registered domains will appear here once they have been added to your account.</div></div>
-<p class="domain-preview-note">Domain registration and account records are being prepared. This preview cannot yet securely identify signed-in customers or sync domain records across devices.</p>
-</main><script src="/assets/js/site-ui.js"></script><script>
-(()=>{
-const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null;try{user=JSON.parse(localStorage.getItem('srdm_current_user')||'null')}catch{}
-const email=String(user?.email||'').toLowerCase();
-const records=(()=>{try{return JSON.parse(localStorage.getItem('srdm_customer_domains')||'[]')}catch{return []}})();
-const mine=email?records.filter(d=>String(d.customer_email||'').toLowerCase()===email):[];
-const el=document.querySelector('#account-domain-list');
-if(mine.length)el.innerHTML=mine.map(d=>'<article class="panel account-domain-card"><div><span class="eyebrow">REGISTERED DOMAIN</span><h2>'+esc(d.domain)+'</h2><span class="tag">'+esc(d.status||'active')+'</span></div><dl><div><dt>Registered</dt><dd>'+esc(d.registered_at||'—')+'</dd></div><div><dt>Renewal / expiry</dt><dd>'+esc(d.expires_at||'Not provided')+'</dd></div></dl></article>').join('');
-else if(!email)el.innerHTML='<div class="empty">Sign in to view domains assigned to your account. If you have purchased a domain package, our team will add your registered domain here after setup.</div>';
-})();
-</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your domains | Shop Reverb Daily</title><link rel="stylesheet" href="/assets/css/styles.css"></head><body><main class="shell page account-page"><a href="/account/">← My account</a><span class="eyebrow">YOUR SERVICES</span><h1 class="page-title">Your domains</h1><p class="muted">Domains registered and managed through Reverb Daily Media will be listed here.</p><div id="account-domain-list" class="account-domain-list"><div class="empty">Your registered domains will appear here once a domain package has been fulfilled and assigned to your account.</div></div><p class="domain-preview-note">Domain registrations are handled by the Reverb Daily Media team. You do not need to register a domain yourself through this page.</p></main><script src="/assets/js/site-ui.js"></script><script src="/assets/js/auth.js"></script></body></html>
