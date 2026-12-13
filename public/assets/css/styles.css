@@ -24,3 +24,7 @@ body{padding-bottom:100px}
 /* Account page horizontal spacing */
 .account-page{width:100%;max-width:1248px;margin-left:auto;margin-right:auto;padding-left:24px!important;padding-right:24px!important}
 @media(max-width:800px){.account-page{padding-left:16px!important;padding-right:16px!important}}
+
+/* Consistent horizontal gutters for all content pages, including admin */
+.page{padding-left:24px;padding-right:24px}
+@media(max-width:800px){.page{padding-left:16px;padding-right:16px}}
