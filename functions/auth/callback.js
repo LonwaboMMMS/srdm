@@ -8,7 +8,7 @@ const digest=async value=>{const d=await crypto.subtle.digest("SHA-256",new Text
 function readCookie(request,name){for(const part of (request.headers.get("Cookie")||"").split(";")){const i=part.indexOf("=");if(i>0&&part.slice(0,i).trim()===name)return part.slice(i+1).trim();}return null;}
 const expire=name=>`${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 const identity=env=>(env.IDENTITY_ISSUER||"https://identity.reverbdailymedia.co.za").replace(/\/$/,"");
-const fail=(message)=>new Response(message,{status:400,headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store","set-cookie":[expire(STATE_COOKIE),expire(VERIFIER_COOKIE)]}});
+const fail=(message)=>{const headers=new Headers({"content-type":"text/plain; charset=utf-8","cache-control":"no-store"});headers.append("set-cookie",expire(STATE_COOKIE));headers.append("set-cookie",expire(VERIFIER_COOKIE));return new Response(message,{status:400,headers});};
 async function verifyIdToken(token,env,nonce){
  const parts=String(token||"").split(".");if(parts.length!==3)throw new Error("Invalid identity token.");
  const header=JSON.parse(new TextDecoder().decode(unb64u(parts[0])));const claims=JSON.parse(new TextDecoder().decode(unb64u(parts[1])));
@@ -21,7 +21,7 @@ async function verifyIdToken(token,env,nonce){
  const valid=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,unb64u(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
  if(!valid)throw new Error("Identity token signature is invalid.");
  const now=Math.floor(Date.now()/1000);
- if(claims.iss!==issuer||claims.aud!=="shop-rdm"||!claims.sub||!claims.email||claims.email_verified!==true||!Number.isFinite(claims.exp)||claims.exp<=now||claims.iat>now+60||claims.nonce!==nonce)throw new Error("Identity token claims are invalid.");
+ if(claims.iss!==issuer||claims.aud!=="shop-rdm"||!claims.sub||!claims.email||claims.email_verified!==true||!Number.isFinite(claims.exp)||claims.exp<=now||!Number.isFinite(claims.iat)||claims.iat>now+60||claims.nonce!==nonce)throw new Error("Identity token claims are invalid.");
  return claims;
 }
 export async function onRequest({request,env}){
