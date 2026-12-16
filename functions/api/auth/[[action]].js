@@ -23,7 +23,7 @@ export async function onRequest({request,env,params}){
   const authorize=new URL(identity(env)+"/authorize");authorize.searchParams.set("client_id","shop-rdm");authorize.searchParams.set("redirect_uri",callback);authorize.searchParams.set("response_type","code");authorize.searchParams.set("scope","openid profile email");authorize.searchParams.set("state",state);authorize.searchParams.set("nonce",nonce);authorize.searchParams.set("code_challenge",challenge);authorize.searchParams.set("code_challenge_method","S256");
   const returnTo=authorize.pathname+authorize.search;
   const destination=new URL(identity(env)+(mode==="register"?"/register":"/login"));destination.searchParams.set("return_to",returnTo);
-  return new Response(null,{status:302,headers:{"location":destination.toString(),"cache-control":"no-store","set-cookie":[cookie(STATE_COOKIE,state,300),cookie(VERIFIER_COOKIE,verifier,300)].join(", ")}});
+  const headers=new Headers({"location":destination.toString(),"cache-control":"no-store"});headers.append("set-cookie",cookie(STATE_COOKIE,state,300));headers.append("set-cookie",cookie(VERIFIER_COOKIE,verifier,300));return new Response(null,{status:302,headers});
  }
  if(action==="me"&&request.method==="GET"){
   const token=readCookie(request,SESSION_COOKIE);if(!token)return json({customer:null});
