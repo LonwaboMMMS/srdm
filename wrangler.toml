@@ -2,6 +2,7 @@ name = "srdm"
 pages_build_output_dir = "./public"
 compatibility_date = "2026-12-15"
 
+# Production Pages binding remains on the production shared Identity database.
 [[d1_databases]]
 binding = "DB"
 database_name = "reverb-identity-db"
@@ -9,3 +10,14 @@ database_id = "defe6745-e222-4d82-9793-8becb7d89bb0"
 
 [vars]
 IDENTITY_ISSUER = "https://identity.reverbdailymedia.co.za"
+
+# Local integration testing only; do not deploy this environment.
+[env.test]
+name = "srdm-test-local"
+vars = { IDENTITY_ISSUER = "http://127.0.0.1:8787" }
+
+[[env.test.d1_databases]]
+binding = "DB"
+database_name = "reverb-identity-test-db"
+database_id = "41fead4d-5dfd-49c1-89bc-d15cae4fe6de"
+remote = true
