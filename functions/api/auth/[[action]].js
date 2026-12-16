@@ -32,6 +32,21 @@ export async function onRequest({request,env,params}){
   await env.DB.prepare("UPDATE shop_sessions SET last_seen_at=? WHERE id=?").bind(new Date().toISOString(),row.session_id).run();
   return json({customer:{id:row.id,email:row.email,full_name:row.display_name||"",phone:row.phone||"",email_verified:true}});
  }
+ if(action==="profile"&&request.method==="PUT"){
+  const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return json({error:"Request origin could not be verified."},403);
+  const token=readCookie(request,SESSION_COOKIE);if(!token)return json({error:"Please sign in to continue."},401);
+  const user=await env.DB.prepare("SELECT u.id FROM shop_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.status='active' AND u.email_verified_at IS NOT NULL").bind(await digest(token),new Date().toISOString()).first();
+  if(!user)return json({error:"Please sign in to continue."},401);
+  const body=await request.json();const name=String(body.full_name||"").trim();const phone=String(body.phone||"").trim();
+  if(name.length<2||name.length>100||phone.length>30)return json({error:"Check your name and phone number."},400);
+  const now=new Date().toISOString();
+  await env.DB.batch([
+   env.DB.prepare("INSERT INTO user_profiles(user_id,display_name,created_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name,updated_at=excluded.updated_at").bind(user.id,name,now,now),
+   env.DB.prepare("UPDATE shop_customer_profiles SET phone=?,updated_at=? WHERE user_id=?").bind(phone,now,user.id)
+  ]);
+  const account=await env.DB.prepare("SELECT u.id,u.email,p.display_name,sp.phone FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id LEFT JOIN shop_customer_profiles sp ON sp.user_id=u.id WHERE u.id=?").bind(user.id).first();
+  return json({customer:{id:account.id,email:account.email,full_name:account.display_name||"",phone:account.phone||""}});
+ }
  if(action==="logout"&&request.method==="POST"){
   const token=readCookie(request,SESSION_COOKIE);if(token)await env.DB.prepare("DELETE FROM shop_sessions WHERE token_hash=?").bind(await digest(token)).run();
   return json({success:true},200,{"set-cookie":cookie(SESSION_COOKIE,"",0)});
