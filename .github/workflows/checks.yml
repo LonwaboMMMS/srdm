@@ -1,0 +1,27 @@
+name: Shop RDM checks
+
+on:
+  push:
+    branches:
+      - feat/reverb-identity-integration
+  pull_request:
+    branches:
+      - main
+      - feat/reverb-identity-integration
+
+jobs:
+  syntax:
+    name: Pages Functions JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check all Pages Functions JavaScript
+        run: |
+          set -e
+          while IFS= read -r file; do
+            echo "Checking $file"
+            node --check "$file"
+          done < <(find functions -type f -name '*.js' | sort)
