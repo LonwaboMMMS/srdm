@@ -21,7 +21,7 @@ export async function onRequest({ request, env, params }) {
   try {
     const id = params.id ? decodeURIComponent(params.id) : null;
     if (request.method === "GET") {
-      const { results } = await env.DB.prepare("SELECT id, name, slug, description, image_url, status, sort_order, created_at, updated_at FROM categories ORDER BY sort_order ASC, name COLLATE NOCASE ASC").all();
+      const { results } = await env.DB.prepare("SELECT id, name, slug, description, image_url, status, sort_order, created_at, updated_at FROM shop_categories ORDER BY sort_order ASC, name COLLATE NOCASE ASC").all();
       return json({ categories: results || [] });
     }
     if (request.method === "POST" || request.method === "PUT") {
@@ -30,7 +30,7 @@ export async function onRequest({ request, env, params }) {
       const now = new Date().toISOString();
       if (request.method === "POST") {
         const newId = crypto.randomUUID();
-        await env.DB.prepare("INSERT INTO categories (id,name,slug,description,image_url,status,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(newId,payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,now).run();
+        await env.DB.prepare("INSERT INTO shop_categories (id,name,slug,description,image_url,status,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(newId,payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,now).run();
         return json({ category: { id: newId, ...payload, created_at: now, updated_at: now } }, 201);
       }
       const result = await env.DB.prepare("UPDATE categories SET name=?, slug=?, description=?, image_url=?, status=?, sort_order=?, updated_at=? WHERE id=?").bind(payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,id).run();
@@ -39,15 +39,15 @@ export async function onRequest({ request, env, params }) {
     }
     if (request.method === "DELETE") {
       if (!id) return json({ error: "Category ID is required." }, 400);
-      const productsTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='products'").first();
+      const productsTable = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='shop_products'").first();
       if (productsTable) {
-        const columns = await env.DB.prepare("PRAGMA table_info(products)").all();
+        const columns = await env.DB.prepare("PRAGMA table_info(shop_products)").all();
         if ((columns.results || []).some(column => column.name === "category_id")) {
-          const linked = await env.DB.prepare("SELECT COUNT(*) AS total FROM products WHERE category_id=?").bind(id).first();
+          const linked = await env.DB.prepare("SELECT COUNT(*) AS total FROM shop_products WHERE category_id=?").bind(id).first();
           if (linked?.total) return json({ error: "This category has " + linked.total + " assigned product(s). Reassign those products before deleting it." }, 409);
         }
       }
-      const result = await env.DB.prepare("DELETE FROM categories WHERE id=?").bind(id).run();
+      const result = await env.DB.prepare("DELETE FROM shop_categories WHERE id=?").bind(id).run();
       if (!result.meta?.changes) return json({ error: "Category not found." }, 404);
       return json({ success: true });
     }
