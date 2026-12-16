@@ -33,7 +33,7 @@ export async function onRequest({ request, env, params }) {
         await env.DB.prepare("INSERT INTO shop_categories (id,name,slug,description,image_url,status,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)").bind(newId,payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,now).run();
         return json({ category: { id: newId, ...payload, created_at: now, updated_at: now } }, 201);
       }
-      const result = await env.DB.prepare("UPDATE categories SET name=?, slug=?, description=?, image_url=?, status=?, sort_order=?, updated_at=? WHERE id=?").bind(payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,id).run();
+      const result = await env.DB.prepare("UPDATE shop_categories SET name=?, slug=?, description=?, image_url=?, status=?, sort_order=?, updated_at=? WHERE id=?").bind(payload.name,payload.slug,payload.description,payload.image_url,payload.status,payload.sort_order,now,id).run();
       if (!result.meta?.changes) return json({ error: "Category not found." }, 404);
       return json({ category: { id, ...payload, updated_at: now } });
     }
