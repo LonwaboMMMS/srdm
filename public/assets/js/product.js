@@ -1,8 +1,10 @@
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR"}).format(Number(n)||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const readCart=()=>{try{return JSON.parse(localStorage.getItem("srdm_cart")||"[]")}catch{return []}};
+let cartStorageKey="srdm_cart";
+const readCart=()=>{try{return JSON.parse(localStorage.getItem(cartStorageKey)||"[]")}catch{return []}};
 async function loadProduct(){
+ try{const session=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(session.customer?.email)cartStorageKey="srdm_cart_"+encodeURIComponent(String(session.customer.email).trim().toLowerCase())}catch{}
  const id=new URLSearchParams(location.search).get("id"),content=$("#product-detail");
  if(!id){content.innerHTML='<div class="empty"><h2>Product not found</h2><p>This product link is missing its ID.</p><a href="/shop">Browse the shop</a></div>';return}
  try{
@@ -21,7 +23,7 @@ async function loadProduct(){
    const cart=readCart(),existing=cart.find(item=>String(item.product_id||item.id)===String(p.id));
    if(existing)existing.quantity=Math.max(1,Number(existing.quantity)||1)+1;
    else cart.push({product_id:p.id,slug:p.slug,name:p.name,price:Number(p.price),billing_type:p.billing_type,billing_interval:p.billing_interval,quantity:1,image_url:p.image_url||""});
-   localStorage.setItem("srdm_cart",JSON.stringify(cart));location.href="/cart";
+   localStorage.setItem(cartStorageKey,JSON.stringify(cart));location.href="/cart";
   });
  }catch(error){content.innerHTML='<div class="empty"><h2>Unable to display product</h2><p>'+esc(error.message||"Please try again.")+'</p><a href="/shop">Back to the shop</a></div>'}
 }
