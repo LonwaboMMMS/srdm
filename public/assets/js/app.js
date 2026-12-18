@@ -1,8 +1,10 @@
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(Number(n)||0);
 const page=document.body.dataset.page,path=location.pathname;
-const readCart=()=>{try{return JSON.parse(localStorage.getItem('srdm_cart')||'[]')}catch{return []}};
-const saveCart=c=>localStorage.setItem('srdm_cart',JSON.stringify(c));
+let cartStorageKey='srdm_cart';
+const readCart=()=>{try{return JSON.parse(localStorage.getItem(cartStorageKey)||'[]')}catch{return []}};
+const saveCart=c=>localStorage.setItem(cartStorageKey,JSON.stringify(c));
+async function setCartAccount(){try{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(d.customer?.email)cartStorageKey='srdm_cart_'+encodeURIComponent(String(d.customer.email).trim().toLowerCase())}catch{}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mediaUrl=value=>{const v=String(value||'').trim();return v?(v.startsWith('products/')?'/media/'+v:v):''};
 const image=(url,name)=>mediaUrl(url)?'<img src="'+esc(mediaUrl(url))+'" alt="'+esc(name)+'" loading="lazy">':'<span class="rdm-image-placeholder">R</span>';
@@ -18,6 +20,7 @@ function renderCart(){
  el.querySelectorAll('[data-qty]').forEach(s=>s.addEventListener('change',()=>{const x=readCart(),i=Number(s.dataset.qty);x[i].quantity=Number(s.value);saveCart(x);renderCart()}));
 }
 async function init(){
+ await setCartAccount();
  if(['home','shop','category'].includes(page)){const el=$('#products');if(el){try{const category=page==='category'?decodeURIComponent(path.split('/').filter(Boolean).pop()||''):'';const items=await products(category?'?category='+encodeURIComponent(category):page==='home'?'?home=1':'');el.innerHTML=items.length?items.map(card).join(''):'<div class="empty">No published products are available yet.</div>'}catch(e){el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}}
  if(page==='cart')renderCart();
  if(page==='checkout'){const total=$('#checkout-total');if(total)total.textContent=money(readCart().reduce((s,p)=>s+Number(p.price||0)*Math.max(1,Number(p.quantity)||1),0));const summary=$('#checkout-items');if(summary){const c=readCart();summary.innerHTML=c.length?c.map(p=>'<div class="checkout-item"><span>'+esc(p.name)+' <small>× '+Math.max(1,Number(p.quantity)||1)+'</small></span><strong>'+money(Number(p.price||0)*Math.max(1,Number(p.quantity)||1))+'</strong></div>').join(''):'<p class="muted">Your cart is empty.</p>'}}
