@@ -55,17 +55,33 @@ export async function onRequest({request,env,params}){
     await env.DB.prepare("UPDATE customers SET avatar_url=NULL,updated_at=? WHERE id=?").bind(new Date().toISOString(),customer.id).run();
     return json({success:true,avatar_url:null});
    }
-   if(!env.MEDIA)return json({error:"Profile photo storage is not connected. Please try again later."},503);
-   const form=await request.formData();const file=form.get("photo");
-   if(!(file instanceof File)||!file.size)return json({error:"Choose an image first."},400);
+   if(!env.MEDIA)return json({error:"Profile photo storage is not connected. Check the Pages R2 binding named MEDIA."},503);
    const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
+   if(request.headers.get("Content-Type")?.includes("application/json")){
+    const body=await request.json();
+    if(body.mode!=="discard")return json({error:"Unsupported profile photo operation."},400);
+    const key=String(body.stage_key||"");
+    if(!key.startsWith("avatars/"+customer.id+"/"))return json({error:"Invalid temporary photo reference."},400);
+    await env.MEDIA.delete(key);return json({success:true});
+   }
+   const form=await request.formData();const file=form.get("photo");const mode=String(form.get("mode")||"final");
+   if(!(file instanceof File)||!file.size)return json({error:"Choose an image first."},400);
    if(!types[file.type])return json({error:"Use a JPG, PNG, WebP or AVIF image."},415);
+   if(mode==="stage"){
+    if(file.size>12*1024*1024)return json({error:"Choose an image smaller than 12 MB."},413);
+    const key="avatars/"+customer.id+"/"+crypto.randomUUID()+"."+types[file.type];
+    await env.MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"private, max-age=300"}});
+    return json({success:true,stage_key:key});
+   }
+   if(mode!=="final")return json({error:"Unsupported profile photo operation."},400);
    if(file.size>1*1024*1024)return json({error:"Your cropped profile photo must be 1 MB or smaller."},413);
-   const key="avatars/"+customer.id+"/"+crypto.randomUUID()+"."+types[file.type];
-   await env.MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"}});
+   const key=String(form.get("stage_key")||"");
+   if(!key.startsWith("avatars/"+customer.id+"/")||key.split("/").length!==3)return json({error:"Your temporary photo has expired. Please choose it again."},400);
+   const previous=customer.avatar_url&&String(customer.avatar_url).startsWith("/media/avatars/")?String(customer.avatar_url).slice("/media/".length):null;
+   await env.MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:"image/jpeg",cacheControl:"public, max-age=31536000, immutable"}});
    const avatarUrl="/media/"+key;
    await env.DB.prepare("UPDATE customers SET avatar_url=?,updated_at=? WHERE id=?").bind(avatarUrl,new Date().toISOString(),customer.id).run();
-   if(customer.avatar_url&&String(customer.avatar_url).startsWith("/media/avatars/")){const oldKey=String(customer.avatar_url).slice("/media/".length);try{await env.MEDIA.delete(oldKey)}catch(error){console.warn("Previous avatar cleanup failed:",error)}}
+   if(previous&&previous!==key){try{await env.MEDIA.delete(previous)}catch(error){console.warn("Previous avatar cleanup failed:",error)}}
    return json({success:true,avatar_url:avatarUrl});
   }
   if(action==="profile"&&request.method==="PUT"){
