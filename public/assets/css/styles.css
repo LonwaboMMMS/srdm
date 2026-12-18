@@ -114,3 +114,13 @@ body{padding-bottom:100px}
 .crop-zoom-label{display:flex;align-items:center;gap:15px;font-size:12px;font-weight:700}.crop-zoom-label input{flex:1;accent-color:var(--orange)}
 .crop-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.crop-dialog-actions button{border-radius:11px}.crop-dialog-actions button span{margin-left:9px}
 @media(max-width:520px){.avatar-crop-panel{padding:16px}.crop-dialog-actions{flex-wrap:wrap}.crop-stage{width:min(100%,290px)}}
+
+
+/* Personal information sits in the wider right column; photo tools stay in the left column. */
+.settings-profile-layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:24px;align-items:start}
+.settings-profile-layout>.avatar-editor{width:100%;max-width:none;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;margin:0}
+.settings-profile-layout .avatar-editor-copy{width:100%;min-width:0}
+.settings-profile-layout .avatar-editor-copy>p:not(.eyebrow),.settings-profile-layout .avatar-editor .notice{max-width:none}
+.settings-profile-layout .avatar-editor-actions{justify-content:center}
+.settings-profile-layout>.settings-form{min-width:0;width:100%;max-width:none;margin:0}
+@media(max-width:760px){.settings-profile-layout{grid-template-columns:1fr}.settings-profile-layout>.avatar-editor{max-width:none}.settings-profile-layout>.settings-form{width:100%}}
