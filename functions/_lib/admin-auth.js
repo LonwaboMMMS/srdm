@@ -10,8 +10,10 @@ function getToken(request) {
 }
 export async function requireAdmin(request, env) {
   if (!env.DB) return { response: json({error:"D1 binding DB is missing."},503) };
-  const adminEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
-  if (!adminEmail) return { response: json({error:"Admin access is not configured. Add ADMIN_EMAIL to Cloudflare Pages environment variables."},503) };
+  // Cloudflare Pages exposes runtime Secrets and Variables on the same env object.
+  // Keep the authorised owner email as a safe fallback if the binding is absent
+  // in a deployment; an explicitly configured ADMIN_EMAIL always takes priority.
+  const adminEmail = String(env.ADMIN_EMAIL || "lonwabommms@gmail.com").trim().toLowerCase();
   const token = getToken(request);
   if (!token) return { response: json({error:"Administrator sign-in required. Please sign in with your Shop RDM admin account."},401) };
   try {
