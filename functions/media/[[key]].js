@@ -2,12 +2,10 @@ const TYPES=["image/jpeg","image/png","image/webp","image/avif","image/gif"];
 export async function onRequest({request,env,params}){
  if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed.",{status:405,headers:{Allow:"GET, HEAD"}});
  if(!env.MEDIA)return new Response("Media storage is not connected.",{status:503});
- // Derive the full object key from the URL so nested keys such as
- // /media/products/example.jpg work regardless of catch-all param shape.
  const pathname=new URL(request.url).pathname;
- let key=pathname.startsWith("/media/")?pathname.slice("/media/".length):String(params.key||"");
+ let key=pathname.startsWith("/media/")?pathname.slice(7):String(params.key||"");
  try{key=decodeURIComponent(key)}catch{return new Response("Not found.",{status:404})}
- key=key.replace(/^\/+ /,"").replace(/^\/+/, "");
+ key=key.replace(/^\/+/, "");
  if(!key||key.includes("..")||key.includes("\\")||key.startsWith("/"))return new Response("Not found.",{status:404});
  try{
   const object=await env.MEDIA.get(key);
