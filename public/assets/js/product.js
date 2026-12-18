@@ -1,10 +1,11 @@
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR"}).format(Number(n)||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cartStorageKey="srdm_cart";
+let cartStorageKey="srdm_cart",cartCustomer=false;
 const readCart=()=>{try{return JSON.parse(localStorage.getItem(cartStorageKey)||"[]")}catch{return []}};
+async function syncCustomerCart(){try{const session=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(!session.customer?.email)return;cartStorageKey="srdm_cart_"+encodeURIComponent(String(session.customer.email).trim().toLowerCase());cartCustomer=true;const local=readCart(),response=await fetch("/api/cart",{credentials:"same-origin",cache:"no-store"}),data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load saved cart.");let items=data.items||[];if(!items.length&&local.length){const saved=await fetch("/api/cart",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:local.map(x=>({product_id:x.product_id||x.id,quantity:x.quantity||1}))})});const result=await saved.json();if(saved.ok)items=result.items||[]}localStorage.setItem(cartStorageKey,JSON.stringify(items))}catch(error){console.error("Cart sync:",error)}}
 async function loadProduct(){
- try{const session=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(session.customer?.email)cartStorageKey="srdm_cart_"+encodeURIComponent(String(session.customer.email).trim().toLowerCase())}catch{}
+ await syncCustomerCart();
  const id=new URLSearchParams(location.search).get("id"),content=$("#product-detail");
  if(!id){content.innerHTML='<div class="empty"><h2>Product not found</h2><p>This product link is missing its ID.</p><a href="/shop">Browse the shop</a></div>';return}
  try{
@@ -23,7 +24,9 @@ async function loadProduct(){
    const cart=readCart(),existing=cart.find(item=>String(item.product_id||item.id)===String(p.id));
    if(existing)existing.quantity=Math.max(1,Number(existing.quantity)||1)+1;
    else cart.push({product_id:p.id,slug:p.slug,name:p.name,price:Number(p.price),billing_type:p.billing_type,billing_interval:p.billing_interval,quantity:1,image_url:p.image_url||""});
-   localStorage.setItem(cartStorageKey,JSON.stringify(cart));location.href="/cart";
+   localStorage.setItem(cartStorageKey,JSON.stringify(cart));
+   if(cartCustomer){fetch("/api/cart",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({product_id:x.product_id||x.id,quantity:x.quantity||1}))})}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to save your cart.")}).catch(error=>alert(error.message))}
+   location.href="/cart";
   });
  }catch(error){content.innerHTML='<div class="empty"><h2>Unable to display product</h2><p>'+esc(error.message||"Please try again.")+'</p><a href="/shop">Back to the shop</a></div>'}
 }
