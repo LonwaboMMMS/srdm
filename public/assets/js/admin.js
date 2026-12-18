@@ -16,6 +16,20 @@ if(form){
  const name=form.elements.name,slug=form.elements.slug;
  name.addEventListener('input',()=>{if(!editingId)slug.value=slugify(name.value)});
  form.elements.image_url.addEventListener('input',()=>previewImage(form.elements.image_url.value.trim()));
+ const imageFile=$('#product-image-file'),uploadStatus=$('#image-upload-status');
+ imageFile.addEventListener('change',async()=>{
+  const file=imageFile.files&&imageFile.files[0];if(!file)return;
+  if(file.size>10*1024*1024){notify('Image must be smaller than 10 MB.',true);imageFile.value='';return}
+  uploadStatus.textContent='Uploading image to R2…';imageFile.disabled=true;
+  try{
+   const fd=new FormData();fd.append('file',file);
+   const response=await fetch('/api/admin/media',{method:'POST',credentials:'same-origin',body:fd});
+   const result=await response.json().catch(()=>({error:'Unexpected server response'}));
+   if(!response.ok)throw Error(result.error||'Image upload failed.');
+   form.elements.image_url.value=result.url;previewImage(result.url);uploadStatus.textContent='Image uploaded to R2 successfully.';
+  }catch(error){uploadStatus.textContent=error.message;notify(error.message,true)}
+  finally{imageFile.disabled=false}
+ });
  form.elements.billing_type.addEventListener('change',()=>{$('#subscription-fields').hidden=form.elements.billing_type.value!=='subscription';$('#custom-fields').hidden=form.elements.billing_type.value!=='custom';form.elements.billing_interval.required=form.elements.billing_type.value==='subscription'});
  form.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),p=Object.fromEntries(fd.entries());p.is_featured=fd.has('is_featured');p.show_homepage=fd.has('show_homepage');p.price=Number(p.price);p.billing_interval_count=Number(p.billing_interval_count)||1;p.trial_days=Number(p.trial_days)||0;try{await api(editingId?'/api/admin/products/'+encodeURIComponent(editingId):'/api/admin/products',{method:editingId?'PUT':'POST',body:JSON.stringify(p)});notify(editingId?'Product updated in D1.':'Product saved to D1.');reset();await load()}catch(err){notify(err.message,true)}});
  $('#cancel-product-edit').addEventListener('click',reset);
