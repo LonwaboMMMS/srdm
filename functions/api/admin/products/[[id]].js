@@ -1,9 +1,8 @@
-const ADMIN_EMAIL = "lonwabommms@gmail.com";
+import { requireAdmin } from "../../../_lib/admin-auth.js";
 const json = (data, status=200) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const clean = v => String(v ?? "").trim();
 const slugify = v => clean(v).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 const bool = v => v === true || v === "true" || v === "1" || v === 1 || v === "on";
-function authorised(request){return (request.headers.get("Cf-Access-Authenticated-User-Email")||"").trim().toLowerCase()===ADMIN_EMAIL;}
 function validate(input){
  const p={name:clean(input.name),slug:slugify(input.slug||input.name),short_description:clean(input.short_description),description:clean(input.description),price:Number(input.price),billing_type:clean(input.billing_type)||"once_off",billing_interval:clean(input.billing_interval)||null,billing_interval_count:Math.max(1,Number.parseInt(input.billing_interval_count,10)||1),trial_days:Math.max(0,Number.parseInt(input.trial_days,10)||0),custom_billing_json:clean(input.custom_billing_json)||null,delivery_type:clean(input.delivery_type)||"digital_download",status:clean(input.status)||"draft",is_featured:bool(input.is_featured)?1:0,show_homepage:bool(input.show_homepage)?1:0,category_id:clean(input.category_id)||null};
  if(!p.name||p.name.length>160)throw new Error("Enter a product name (maximum 160 characters).");
@@ -16,8 +15,8 @@ function validate(input){
  return p;
 }
 export async function onRequest({request,env,params}){
- if(!env.DB)return json({error:"D1 binding DB is missing."},503);
- if(!authorised(request))return json({error:"Admin access required. Protect /api/admin/* with Cloudflare Access and allow lonwabommms@gmail.com."},403);
+ const auth = await requireAdmin(request,env);
+ if(auth.response)return auth.response;
  try{
   const id=params.id?decodeURIComponent(params.id):null;
   if(request.method==="GET"){
