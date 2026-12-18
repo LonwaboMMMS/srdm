@@ -25,7 +25,7 @@ export async function onRequest({request,env}){
    m_payment_id:order.id,amount:Number(order.total).toFixed(2),
    item_name:"Shop RDM "+order.order_number,item_description:"Shop Reverb Daily Media order "+order.order_number
   };
-  const signature=pfSignature(fields,passphrase);
+  const signature=await pfSignature(fields,passphrase);
   await env.DB.prepare("UPDATE shop_orders SET payment_method='PayFast',updated_at=? WHERE id=?").bind(new Date().toISOString(),order.id).run();
   return json({success:true,url:env.PAYFAST_MODE==="live"?"https://www.payfast.co.za/eng/process":"https://sandbox.payfast.co.za/eng/process",fields:{...fields,signature}});
  }catch(e){console.error("PayFast initiation:",e);return json({error:"Unable to start PayFast checkout."},500)}
