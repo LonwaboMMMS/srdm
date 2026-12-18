@@ -1,10 +1,21 @@
 const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(Number(n)||0);
 const page=document.body.dataset.page,path=location.pathname;
-let cartStorageKey='srdm_cart';
+let cartStorageKey='srdm_cart',cartCustomer=false;
 const readCart=()=>{try{return JSON.parse(localStorage.getItem(cartStorageKey)||'[]')}catch{return []}};
-const saveCart=c=>localStorage.setItem(cartStorageKey,JSON.stringify(c));
-async function setCartAccount(){try{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(d.customer?.email)cartStorageKey='srdm_cart_'+encodeURIComponent(String(d.customer.email).trim().toLowerCase())}catch{}}
+const saveCart=c=>{localStorage.setItem(cartStorageKey,JSON.stringify(c));if(cartCustomer)fetch('/api/cart',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:c.map(p=>({product_id:p.product_id||p.id,quantity:p.quantity||1}))})}).catch(()=>{})};
+async function setCartAccount(){
+ try{
+  const session=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json());
+  if(!session.customer?.email)return;
+  cartStorageKey='srdm_cart_'+encodeURIComponent(String(session.customer.email).trim().toLowerCase());cartCustomer=true;
+  const local=readCart(),response=await fetch('/api/cart',{credentials:'same-origin',cache:'no-store'}),data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Unable to load saved cart.');
+  let items=data.items||[];
+  if(!items.length&&local.length){const saved=await fetch('/api/cart',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:local.map(p=>({product_id:p.product_id||p.id,quantity:p.quantity||1}))})});const result=await saved.json();if(saved.ok)items=result.items||[]}
+  localStorage.setItem(cartStorageKey,JSON.stringify(items));
+ }catch(error){console.error('Cart sync:',error)}
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mediaUrl=value=>{const v=String(value||'').trim();return v?(v.startsWith('products/')?'/media/'+v:v):''};
 const image=(url,name)=>mediaUrl(url)?'<img src="'+esc(mediaUrl(url))+'" alt="'+esc(name)+'" loading="lazy">':'<span class="rdm-image-placeholder">R</span>';
