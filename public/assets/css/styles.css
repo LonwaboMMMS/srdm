@@ -90,3 +90,15 @@ body{padding-bottom:100px}
 .admin-image-preview{width:100%;max-width:320px;aspect-ratio:1/1;border:1px dashed #d6d3cf;border-radius:13px;background:#f4f3f1;display:grid;place-items:center;overflow:hidden;color:#999;font-size:11px;margin-top:-4px}
 .admin-image-preview img{width:100%;height:100%;object-fit:cover}
 .product-image{overflow:hidden}.product-image .rdm-image-placeholder{min-height:100%}
+
+/* Personal profile photo editor */
+.avatar-editor{max-width:760px;display:grid;grid-template-columns:190px minmax(0,1fr);gap:26px;align-items:center;margin:20px 0 18px;padding:26px;background:linear-gradient(125deg,#fff 0%,#fff 58%,#fff2e8 100%);border-radius:22px;position:relative;overflow:hidden}
+.avatar-editor:after{content:'+';position:absolute;right:18px;top:-52px;font:800 190px Sora;color:rgba(255,116,0,.055);pointer-events:none}
+.avatar-editor-visual{display:grid;place-items:center;min-height:160px;position:relative;z-index:1}
+.avatar-preview-ring{width:142px;height:142px;border-radius:50%;padding:5px;background:conic-gradient(from 25deg,#ff7400,#ffbd82,#212121,#ff7400);position:relative;box-shadow:0 12px 30px rgba(33,33,33,.13)}
+.avatar-preview{width:100%;height:100%;border-radius:50%;background:#212121;display:grid;place-items:center;overflow:hidden;color:#fff;font:700 46px Sora;border:4px solid #fff}
+.avatar-preview img{width:100%;height:100%;object-fit:cover}
+.avatar-edit-mark{position:absolute;right:0;bottom:4px;width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:var(--orange);color:#fff;border:3px solid #fff;font:500 23px Archivo}
+.avatar-editor-copy{position:relative;z-index:1}.avatar-editor-copy h3{font:700 23px Sora;margin:7px 0}.avatar-editor-copy>p:not(.eyebrow){font-size:12px;line-height:1.6;margin:0 0 15px;max-width:420px}
+.avatar-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.avatar-editor-actions button{border-radius:11px;padding:12px 16px}.avatar-editor-actions button span{margin-left:10px;font-size:16px}.avatar-editor-actions .avatar-remove{background:#f0f0f0;color:#555}.avatar-upload-hint{font-size:10px!important;color:#999;margin:10px 0 0!important}.avatar-editor .notice{font-size:11px;margin:12px 0 0;max-width:420px}
+@media(max-width:600px){.avatar-editor{grid-template-columns:1fr;gap:12px;padding:21px;text-align:center}.avatar-editor-visual{min-height:145px}.avatar-editor-copy>p:not(.eyebrow){margin-left:auto;margin-right:auto}.avatar-editor-actions{justify-content:center}}
