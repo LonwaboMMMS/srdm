@@ -10,5 +10,18 @@ export async function onRequest({request,env}){
   let sql="SELECT "+fields+" FROM shop_products p LEFT JOIN shop_categories c ON c.id=p.category_id WHERE p.status='published'";
   const values=[];if(category){sql+=" AND c.slug=?";values.push(category);}if(home)sql+=" AND (p.show_homepage=1 OR p.is_featured=1)";
   sql+=" ORDER BY p.is_featured DESC,p.created_at DESC";const {results}=await env.DB.prepare(sql).bind(...values).all();return json({products:results||[]});
- }catch(error){console.error("[products]",error);return json({error:"Unable to load products."},500);}
+ }catch(error){
+  // Keep listings available if the product-image migration has not yet been applied.
+  if(/no such column:\s*(?:p\.)?image_url/i.test(String(error?.message||error))){
+   try{
+    const legacyFields=fields.replace("p.image_url","'' AS image_url");
+    const url=new URL(request.url),category=url.searchParams.get("category"),home=url.searchParams.get("home")==="1";
+    let sql="SELECT "+legacyFields+" FROM shop_products p LEFT JOIN shop_categories c ON c.id=p.category_id WHERE p.status='published'";
+    const values=[];if(category){sql+=" AND c.slug=?";values.push(category);}if(home)sql+=" AND (p.show_homepage=1 OR p.is_featured=1)";
+    sql+=" ORDER BY p.is_featured DESC,p.created_at DESC";const {results}=await env.DB.prepare(sql).bind(...values).all();
+    return json({products:results||[],warning:"Product images are not enabled until the database image migration is applied."});
+   }catch(fallbackError){console.error("[products fallback]",fallbackError);}
+  }
+  console.error("[products]",error);return json({error:"Unable to load products."},500);
+ }
 }
