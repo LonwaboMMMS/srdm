@@ -8,7 +8,7 @@ export async function onRequest({request,env}){
  try{
   const raw=await request.text(),params=new URLSearchParams(raw),data={};
   for(const [key,value] of params.entries())if(key!=="signature")data[key]=value;
-  const signature=params.get("signature")||"",expected=pfSignature(data,env.PAYFAST_PASSPHRASE||"");
+  const signature=params.get("signature")||"",expected=await pfSignature(data,env.PAYFAST_PASSPHRASE||"");
   if(!signature||signature!==expected)return reply({error:"Invalid payment signature."},400);
   if(String(params.get("merchant_id"))!==String(env.PAYFAST_MERCHANT_ID||""))return reply({error:"Merchant mismatch."},400);
   const orderId=params.get("m_payment_id"),paymentId=params.get("pf_payment_id"),status=params.get("payment_status");
@@ -17,6 +17,9 @@ export async function onRequest({request,env}){
   if(!order)return reply({error:"Order not found."},404);
   const gross=Number(params.get("amount_gross"));
   if(!Number.isFinite(gross)||Math.abs(gross-Number(order.total))>0.009)return reply({error:"Payment amount mismatch."},400);
+  if(status!=="COMPLETE")return new Response("OK",{status:200,headers:{"Content-Type":"text/plain"}});
+  const clientIp=request.headers.get("CF-Connecting-IP")||"";
+  if(!allowedIp(clientIp))return reply({error:"Untrusted notification source."},403);
   const host=env.PAYFAST_MODE==="live"?"www.payfast.co.za":"sandbox.payfast.co.za";
   const validation=await fetch("https://"+host+"/eng/query/validate",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(data).toString()});
   const validationText=(await validation.text()).trim();
