@@ -6,7 +6,7 @@ const nextPath=()=>{const n=new URLSearchParams(location.search).get('next');ret
 const page=document.body.dataset.page;
 const authPage=page==='login'||page==='register';
 const accountArea=location.pathname.startsWith('/account/');
-const showCustomer=c=>{const name=$('#account-name');if(name)name.textContent=c.full_name;const email=$('#account-email');if(email)email.textContent=c.email};
+const showCustomer=c=>{const name=$('#account-name');if(name)name.textContent=c.full_name;const email=$('#account-email');if(email)email.textContent=c.email;const adminSection=$('#admin-access-section');if(adminSection)adminSection.hidden=String(c.email||'').trim().toLowerCase()!=='lonwabommms@gmail.com'};
 async function init(){
  let session;
  try{session=await api('/api/auth/me')}catch(error){if(accountArea)message($('#account-page-message'),error.message,true);return}
