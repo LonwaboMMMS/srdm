@@ -5,7 +5,7 @@ const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slugify=s=>String(s||'').toLowerCase().trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 function notify(s,error=false){message.hidden=!s;message.textContent=s;message.classList.toggle('notice-error',error)}
-function previewImage(url){const box=$('#product-image-preview');if(!box)return;box.innerHTML=url?'<img src="'+esc(url)+'" alt="Product image preview" onerror="this.parentElement.textContent=\'Image could not be loaded\'">':'<span>Product image preview</span>'}
+const mediaUrl=value=>{const v=String(value||'').trim();return v?(v.startsWith('products/')?'/media/'+v:v):''};\nfunction previewImage(url){const box=$('#product-image-preview');if(!box)return;const src=mediaUrl(url);box.innerHTML=src?'<img src="'+esc(src)+'" alt="Product image preview" onerror="this.parentElement.textContent=\'Image could not be loaded\'">':'<span>Product image preview</span>'}
 async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({error:'Unexpected server response'}));if(!r.ok)throw Error(d.error||'Request failed');return d}
 function render(){if(!table)return;table.innerHTML=products.length?products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.billing_type)+'</td><td>'+money(p.price)+'</td><td>'+esc(p.status)+'</td><td><button type="button" data-edit="'+esc(p.id)+'">Edit</button> <button type="button" data-delete="'+esc(p.id)+'">Delete</button></td></tr>').join(''):'<tr><td colspan="5">No products in D1 yet.</td></tr>';table.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit));table.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>remove(b.dataset.delete))}
 async function load(){try{const d=await api('/api/admin/products');products=d.products||[];render()}catch(e){notify(e.message,true);table.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>'}}
@@ -28,7 +28,7 @@ if(form){
    const response=await fetch('/api/admin/media',{method:'POST',credentials:'same-origin',body:fd});
    const result=await response.json().catch(()=>({error:'Unexpected server response'}));
    if(!response.ok)throw Error(result.error||'Image upload failed.');
-   form.elements.image_url.value=result.url;previewImage(result.url);uploadStatus.textContent='Image uploaded to R2 successfully.';
+   form.elements.image_url.value=result.key;previewImage(result.key);uploadStatus.textContent='Image uploaded to R2 successfully.';
   }catch(error){uploadStatus.textContent=error.message;notify(error.message,true)}
   finally{imageFile.disabled=false}
  });
