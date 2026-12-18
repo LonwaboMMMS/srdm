@@ -1,6 +1,7 @@
 const SESSION_COOKIE = "__Host-srdm_session";
 const json = (data, status=200) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
-const digest = async value => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))].map(byte=>byte.toString(16).padStart(2,"0")).join("");
+const digest = async value => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))))
+  .replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
 function getToken(request) {
   for (const part of (request.headers.get("Cookie") || "").split(";")) {
     const index = part.indexOf("=");
