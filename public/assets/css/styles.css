@@ -128,4 +128,4 @@ body{padding-bottom:100px}
 
 /* Site logo replaces the text wordmark while retaining its compact header footprint. */
 .site-name{display:flex;align-items:center;text-decoration:none;line-height:1}
-.site-name img{display:block;width:auto;height:24px;max-width:200px;object-fit:contain}
+.site-name img{display:block;width:auto;height:1.6em;max-width:200px;object-fit:contain}
