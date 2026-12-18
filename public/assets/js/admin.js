@@ -13,6 +13,8 @@ function reset(){form.reset();previewImage('');editingId=null;form.elements.stat
 function edit(id){const p=products.find(x=>x.id===id);if(!p)return;editingId=id;for(const [k,v] of Object.entries(p))if(form.elements[k])form.elements[k].value=v??'';form.elements.is_featured.checked=!!p.is_featured;form.elements.show_homepage.checked=!!p.show_homepage;previewImage(p.image_url||'');form.elements.billing_type.dispatchEvent(new Event('change'));$('#product-editor-title').textContent='Edit product';$('#save-product').textContent='Update product';$('#cancel-product-edit').hidden=false;form.scrollIntoView({behavior:'smooth',block:'start'})}
 async function remove(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Delete “'+p.name+'”? This cannot be undone.'))return;try{await api('/api/admin/products/'+encodeURIComponent(id),{method:'DELETE'});notify('Product deleted.');await load()}catch(e){notify(e.message,true)}}
 if(form){
+ form.addEventListener('invalid',e=>{const field=e.target;notify('Please check the required field: '+(field.labels?.[0]?.innerText||field.name||'form input'),true)},true);
+ $('#save-product').addEventListener('click',()=>{if(!form.checkValidity()){form.reportValidity();notify('Complete the required fields before saving.',true)}});
  const name=form.elements.name,slug=form.elements.slug;
  name.addEventListener('input',()=>{if(!editingId)slug.value=slugify(name.value)});
  form.elements.image_url.addEventListener('input',()=>previewImage(form.elements.image_url.value.trim()));
