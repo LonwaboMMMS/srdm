@@ -49,6 +49,25 @@ export async function onRequest({request,env,params}){
    return json({success:true},200,{"Set-Cookie":cookie("",0)});
   }
   const customer=await currentCustomer(request,env);if(!customer)return json({error:"Please sign in to continue."},401);
+  if(action==="avatar"&&(request.method==="POST"||request.method==="DELETE")){
+   if(request.method==="DELETE"){
+    if(customer.avatar_url&&String(customer.avatar_url).startsWith("/media/avatars/")){const oldKey=String(customer.avatar_url).slice("/media/".length);try{await env.MEDIA?.delete(oldKey)}catch(error){console.warn("Previous avatar cleanup failed:",error)}}
+    await env.DB.prepare("UPDATE customers SET avatar_url=NULL,updated_at=? WHERE id=?").bind(new Date().toISOString(),customer.id).run();
+    return json({success:true,avatar_url:null});
+   }
+   if(!env.MEDIA)return json({error:"Profile photo storage is not connected. Please try again later."},503);
+   const form=await request.formData();const file=form.get("photo");
+   if(!(file instanceof File)||!file.size)return json({error:"Choose an image first."},400);
+   const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
+   if(!types[file.type])return json({error:"Use a JPG, PNG, WebP or AVIF image."},415);
+   if(file.size>5*1024*1024)return json({error:"Your image must be 5 MB or smaller."},413);
+   const key="avatars/"+customer.id+"/"+crypto.randomUUID()+"."+types[file.type];
+   await env.MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"}});
+   const avatarUrl="/media/"+key;
+   await env.DB.prepare("UPDATE customers SET avatar_url=?,updated_at=? WHERE id=?").bind(avatarUrl,new Date().toISOString(),customer.id).run();
+   if(customer.avatar_url&&String(customer.avatar_url).startsWith("/media/avatars/")){const oldKey=String(customer.avatar_url).slice("/media/".length);try{await env.MEDIA.delete(oldKey)}catch(error){console.warn("Previous avatar cleanup failed:",error)}}
+   return json({success:true,avatar_url:avatarUrl});
+  }
   if(action==="profile"&&request.method==="PUT"){
    const body=await request.json();const fullName=String(body.full_name||"").trim();const phone=String(body.phone||"").trim();
    if(fullName.length<2||fullName.length>100)return json({error:"Name must be between 2 and 100 characters."},400);
