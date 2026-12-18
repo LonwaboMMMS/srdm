@@ -6,9 +6,12 @@ async function loadProduct(){
  const id=new URLSearchParams(location.search).get("id"),content=$("#product-detail");
  if(!id){content.innerHTML='<div class="empty"><h2>Product not found</h2><p>This product link is missing its ID.</p><a href="/shop">Browse the shop</a></div>';return}
  try{
-  const response=await fetch("/api/products?id="+encodeURIComponent(id),{cache:"no-store"});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load this product.");
-  const p=data.product;if(!p)throw new Error("Product not found.");
+  const response=await fetch("/api/products",{cache:"no-store"});
+  if(!response.ok)throw new Error("Unable to load products (HTTP "+response.status+").");
+  const data=await response.json();
+  const products=Array.isArray(data.products)?data.products:[];
+  const p=products.find(item=>String(item.id)===String(id));
+  if(!p)throw new Error("Product not found or it is not published.");
   document.title=p.name+" | Shop Reverb Daily";
   const recurring=p.billing_type==="subscription",price=money(p.price);
   const imageValue=String(p.image_url||'').trim(),imageSrc=imageValue?(imageValue.startsWith('products/')?'/media/'+imageValue:imageValue):'';\n  const media=imageSrc?'<img class="product-main-image" src="'+esc(imageSrc)+'" alt="'+esc(p.name)+'">':'<div class="product-image-placeholder"><span>R</span><small>PRODUCT IMAGE</small></div>';
