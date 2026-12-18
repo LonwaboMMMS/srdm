@@ -1,15 +1,22 @@
-const $=s=>document.querySelector(s);
+(()=> {
+const $=s=>document.querySelector(s),form=$('#product-form'),table=$('#admin-products'),message=$('#admin-message');
+let products=[],editingId=null;
 const money=n=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(Number(n)||0);
-const read=()=>JSON.parse(localStorage.getItem('srdm_products')||'[]');
-const save=items=>localStorage.setItem('srdm_products',JSON.stringify(items));
-const form=$('#product-form');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify=s=>String(s||'').toLowerCase().trim().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+function notify(s,error=false){message.hidden=!s;message.textContent=s;message.classList.toggle('notice-error',error)}
+async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({error:'Unexpected server response'}));if(!r.ok)throw Error(d.error||'Request failed');return d}
+function render(){if(!table)return;table.innerHTML=products.length?products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.billing_type)+'</td><td>'+money(p.price)+'</td><td>'+esc(p.status)+'</td><td><button type="button" data-edit="'+esc(p.id)+'">Edit</button> <button type="button" data-delete="'+esc(p.id)+'">Delete</button></td></tr>').join(''):'<tr><td colspan="5">No products in D1 yet.</td></tr>';table.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit));table.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>remove(b.dataset.delete))}
+async function load(){try{const d=await api('/api/admin/products');products=d.products||[];render()}catch(e){notify(e.message,true);table.innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>'}}
+function reset(){form.reset();editingId=null;form.elements.status.value='draft';form.elements.billing_type.dispatchEvent(new Event('change'));$('#product-editor-title').textContent='Create product';$('#save-product').textContent='Create product';$('#cancel-product-edit').hidden=true}
+function edit(id){const p=products.find(x=>x.id===id);if(!p)return;editingId=id;for(const [k,v] of Object.entries(p))if(form.elements[k])form.elements[k].value=v??'';form.elements.is_featured.checked=!!p.is_featured;form.elements.show_homepage.checked=!!p.show_homepage;form.elements.billing_type.dispatchEvent(new Event('change'));$('#product-editor-title').textContent='Edit product';$('#save-product').textContent='Update product';$('#cancel-product-edit').hidden=false;form.scrollIntoView({behavior:'smooth',block:'start'})}
+async function remove(id){const p=products.find(x=>x.id===id);if(!p||!confirm('Delete “'+p.name+'”? This cannot be undone.'))return;try{await api('/api/admin/products/'+encodeURIComponent(id),{method:'DELETE'});notify('Product deleted.');await load()}catch(e){notify(e.message,true)}}
 if(form){
- const nameInput=form.elements.name;
- const slugInput=form.elements.slug;
- const makeSlug=value=>value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
- nameInput.addEventListener('input',()=>{slugInput.value=makeSlug(nameInput.value)});
- $('#billing-type').onchange=e=>{$('#subscription-fields').hidden=e.target.value!=='subscription';$('#custom-fields').hidden=e.target.value!=='custom';$('#billing-interval').required=e.target.value==='subscription'};
- form.onsubmit=e=>{e.preventDefault();const f=new FormData(form),p=Object.fromEntries(f.entries());p.slug=(p.slug||p.name).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');p.price=Number(p.price);p.is_featured=f.has('is_featured');p.show_homepage=f.has('show_homepage');p.created_at=new Date().toISOString();const items=read();if(items.some(x=>x.slug===p.slug)){$('#admin-message').textContent='A product with this slug already exists.';return}items.push(p);save(items);$('#admin-message').textContent='Product saved in this browser only. It is not yet shared with visitors or stored online.';form.reset();$('#subscription-fields').hidden=true;$('#custom-fields').hidden=true;render()};
+ const name=form.elements.name,slug=form.elements.slug;
+ name.addEventListener('input',()=>{if(!editingId)slug.value=slugify(name.value)});
+ form.elements.billing_type.addEventListener('change',()=>{$('#subscription-fields').hidden=form.elements.billing_type.value!=='subscription';$('#custom-fields').hidden=form.elements.billing_type.value!=='custom';form.elements.billing_interval.required=form.elements.billing_type.value==='subscription'});
+ form.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),p=Object.fromEntries(fd.entries());p.is_featured=fd.has('is_featured');p.show_homepage=fd.has('show_homepage');p.price=Number(p.price);p.billing_interval_count=Number(p.billing_interval_count)||1;p.trial_days=Number(p.trial_days)||0;try{await api(editingId?'/api/admin/products/'+encodeURIComponent(editingId):'/api/admin/products',{method:editingId?'PUT':'POST',body:JSON.stringify(p)});notify(editingId?'Product updated in D1.':'Product saved to D1.');reset();await load()}catch(err){notify(err.message,true)}});
+ $('#cancel-product-edit').addEventListener('click',reset);
 }
-function render(){const el=$('#admin-products');if(!el)return;const items=read();el.innerHTML=items.length?items.map(p=>`<tr><td>${String(p.name).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</td><td>${p.billing_type}</td><td>${money(p.price)}</td><td>${p.status}</td></tr>`).join(''):'<tr><td colspan="4">No products saved on this browser yet.</td></tr>'}
-render();
+load();
+})();
