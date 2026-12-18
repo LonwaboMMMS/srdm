@@ -60,7 +60,7 @@ export async function onRequest({request,env,params}){
    if(!(file instanceof File)||!file.size)return json({error:"Choose an image first."},400);
    const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
    if(!types[file.type])return json({error:"Use a JPG, PNG, WebP or AVIF image."},415);
-   if(file.size>5*1024*1024)return json({error:"Your image must be 5 MB or smaller."},413);
+   if(file.size>1*1024*1024)return json({error:"Your cropped profile photo must be 1 MB or smaller."},413);
    const key="avatars/"+customer.id+"/"+crypto.randomUUID()+"."+types[file.type];
    await env.MEDIA.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"}});
    const avatarUrl="/media/"+key;
