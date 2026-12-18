@@ -20,7 +20,7 @@ export async function onRequest({request,env,params}){
  if(!env.DB)return json({error:"Customer account database is not connected. Add the D1 binding named DB and apply the customer migration."},503);
  const action=String(params.action||"").toLowerCase();
  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Allow":"GET, POST, PUT, OPTIONS"}});
- if(["register","login","logout","profile","password"].includes(action)&&!safeMutation(request))return json({error:"Request origin could not be verified."},403);
+ if(["register","login","logout","profile","password","avatar"].includes(action)&&!safeMutation(request))return json({error:"Request origin could not be verified."},403);
  try{
   if(action==="me"&&request.method==="GET"){const customer=await currentCustomer(request,env);return json({customer:customer?publicCustomer(customer):null});}
   if(action==="register"&&request.method==="POST"){
