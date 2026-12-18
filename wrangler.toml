@@ -1,0 +1,9 @@
+name = "srdm"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-15"
+
+# Production Shop database. Customer authentication is independent of Reverb Identity for now.
+[[d1_databases]]
+binding = "DB"
+database_name = "srdm-db"
+database_id = "8fe23ab2-41e4-44fb-844a-60d86aa3faf3"
