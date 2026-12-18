@@ -7,3 +7,7 @@ compatibility_date = "2026-12-15"
 binding = "DB"
 database_name = "srdm-db"
 database_id = "8fe23ab2-41e4-44fb-844a-60d86aa3faf3"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "srdm-media"
