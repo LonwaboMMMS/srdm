@@ -18,7 +18,7 @@ export async function onRequest({request,env}){
   const base=new URL(request.url).origin,parts=String(order.customer_name).trim().split(/\\s+/),first=parts.shift()||"Customer",last=parts.join(" ")||first;
   const fields={
    merchant_id:String(merchantId),merchant_key:String(merchantKey),
-   return_url:base+"/checkout/success/?order="+encodeURIComponent(order.order_number),
+   return_url:base+"/checkout/success/?id="+encodeURIComponent(order.id),
    cancel_url:base+"/checkout/?payment=cancelled&order="+encodeURIComponent(order.order_number),
    notify_url:base+"/api/payments/payfast/itn",
    name_first:first,name_last:last,email_address:order.customer_email,
