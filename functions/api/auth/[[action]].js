@@ -28,7 +28,7 @@ export async function onRequest({request,env,params}){
    if(fullName.length<2||fullName.length>100)return json({error:"Enter your full name."},400);
    if(!validEmail(email))return json({error:"Enter a valid email address."},400);
    if(phone.length>30)return json({error:"Phone number is too long."},400);
-   if(password.length<10||password.length>128)return json({error:"Password must be between 10 and 128 characters."},400);
+   if(password.length<8||password.length>128)return json({error:"Password must be between 8 and 128 characters."},400);
    if(!await rateLimit(request,env,email))return json({error:"Too many attempts. Please wait 15 minutes and try again."},429);
    const salt=b64(random(16));const hash=await passwordHash(password,salt);const id=crypto.randomUUID();const now=new Date().toISOString();
    try{await env.DB.prepare("INSERT INTO customers(id,email,password_hash,password_salt,full_name,phone,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'active',?,?)").bind(id,email,hash,salt,fullName,phone,now,now).run();}
