@@ -15,7 +15,13 @@ export async function onRequest({request,env}){
   if(/no such column:\s*(?:p\.)?image_url/i.test(String(error?.message||error))){
    try{
     const legacyFields=fields.replace("p.image_url","'' AS image_url");
-    const url=new URL(request.url),category=url.searchParams.get("category"),home=url.searchParams.get("home")==="1";
+    const url=new URL(request.url),id=url.searchParams.get("id"),slug=url.searchParams.get("slug");
+    if(id||slug){
+     const key=id?"p.id":"p.slug",value=id||slug;
+     const product=await env.DB.prepare("SELECT "+legacyFields+" FROM shop_products p LEFT JOIN shop_categories c ON c.id=p.category_id WHERE "+key+"=? AND p.status='published'").bind(value).first();
+     return product?json({product,warning:"Product images are not enabled until the database image migration is applied."}):json({error:"Product not found."},404);
+    }
+    const category=url.searchParams.get("category"),home=url.searchParams.get("home")==="1";
     let sql="SELECT "+legacyFields+" FROM shop_products p LEFT JOIN shop_categories c ON c.id=p.category_id WHERE p.status='published'";
     const values=[];if(category){sql+=" AND c.slug=?";values.push(category);}if(home)sql+=" AND (p.show_homepage=1 OR p.is_featured=1)";
     sql+=" ORDER BY p.is_featured DESC,p.created_at DESC";const {results}=await env.DB.prepare(sql).bind(...values).all();
