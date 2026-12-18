@@ -4,7 +4,7 @@ const page=document.body.dataset.page,path=location.pathname;
 const readCart=()=>{try{return JSON.parse(localStorage.getItem('srdm_cart')||'[]')}catch{return []}};
 const saveCart=c=>localStorage.setItem('srdm_cart',JSON.stringify(c));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const image=(url,name)=>url?'<img src="'+esc(url)+'" alt="'+esc(name)+'" loading="lazy">':'<span class="rdm-image-placeholder">R</span>';
+const mediaUrl=value=>{const v=String(value||'').trim();return v?(v.startsWith('products/')?'/media/'+v:v):''};\nconst image=(url,name)=>mediaUrl(url)?'<img src="'+esc(mediaUrl(url))+'" alt="'+esc(name)+'" loading="lazy">':'<span class="rdm-image-placeholder">R</span>';
 async function products(params=''){const r=await fetch('/api/products'+params,{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to load products');return d.products||[]}
 function card(p){return '<a class="product" href="/product.html?id='+encodeURIComponent(p.id)+'"><div class="product-image">'+image(p.image_url,p.name)+'</div><div class="product-body"><span class="tag">'+(p.billing_type==='subscription'?'SUBSCRIPTION':(p.delivery_type||'digital').replaceAll('_',' ').toUpperCase())+'</span><h3>'+esc(p.name)+'</h3><p class="muted">'+esc(p.short_description||'')+'</p><div class="price">'+money(p.price)+(p.billing_type==='subscription'?'<small> / '+esc(p.billing_interval||'monthly')+'</small>':'')+'</div></div></a>'}
 function renderCart(){
