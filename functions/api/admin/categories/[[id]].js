@@ -1,10 +1,7 @@
-const ADMIN_EMAIL = "lonwabommms@gmail.com";
+import { requireAdmin } from "../../../_lib/admin-auth.js";
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const slugify = value => String(value || "").toLowerCase().trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const clean = value => String(value ?? "").trim();
-function authorised(request) {
-  return (request.headers.get("Cf-Access-Authenticated-User-Email") || "").toLowerCase() === ADMIN_EMAIL;
-}
 function validate(input) {
   const name = clean(input.name), slug = slugify(input.slug || name), description = clean(input.description), image_url = clean(input.image_url);
   const status = input.status === "draft" ? "draft" : "active";
@@ -16,8 +13,8 @@ function validate(input) {
   return { name, slug, description, image_url: image_url || null, status, sort_order };
 }
 export async function onRequest({ request, env, params }) {
-  if (!env.DB) return json({ error: "D1 is not connected. Add a D1 binding named DB in Cloudflare Pages settings." }, 503);
-  if (!authorised(request)) return json({ error: "Admin access required. Protect /api/admin/* with Cloudflare Access and allow lonwabommms@gmail.com." }, 403);
+  const auth = await requireAdmin(request, env);
+  if (auth.response) return auth.response;
   try {
     const id = params.id ? decodeURIComponent(params.id) : null;
     if (request.method === "GET") {
