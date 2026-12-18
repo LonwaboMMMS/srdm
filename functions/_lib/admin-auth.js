@@ -1,7 +1,7 @@
 const SESSION_COOKIE = "__Host-srdm_session";
 const json = (data, status=200) => new Response(JSON.stringify(data), {status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const digest = async value => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))))
-  .replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 function getToken(request) {
   for (const part of (request.headers.get("Cookie") || "").split(";")) {
     const index = part.indexOf("=");
@@ -23,6 +23,7 @@ export async function requireAdmin(request, env) {
     if (String(user.email).trim().toLowerCase() !== adminEmail) return { response: json({error:"You do not have administrator permission."},403) };
     return { user };
   } catch (error) {
+    console.error("Admin session verification failed:", error);
     return { response: json({error:"Unable to verify administrator session."},500) };
   }
 }
