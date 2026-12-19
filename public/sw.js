@@ -1,5 +1,5 @@
-const CACHE_NAME='shop-rdm-v1';
-const APP_SHELL=['/','/shop','/manifest.webmanifest','/assets/css/styles.css','/assets/js/site-ui.js','/assets/js/app.js','/assets/images/srdm-logo.png','/assets/images/pwa-icon.svg'];
+const CACHE_NAME='shop-rdm-v2';
+const APP_SHELL=['/','/shop','/manifest.webmanifest','/assets/css/styles.css','/assets/js/site-ui.js','/assets/js/app.js','/assets/images/srdm-logo.png','/assets/images/srdm-favicon.jpg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('shop-rdm-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',event=>{
