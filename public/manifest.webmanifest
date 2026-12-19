@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "Shop Reverb Daily",
-  "short_name": "Shop RDM",
+  "short_name": "Shop Reverb Daily",
   "description": "Discover digital products and services from Reverb Daily Media.",
   "start_url": "/?source=pwa",
   "scope": "/",
