@@ -25,11 +25,23 @@ if(form){
   if(file.size>10*1024*1024){notify('Image must be smaller than 10 MB.',true);imageFile.value='';return}
   uploadStatus.textContent='Uploading image to R2…';imageFile.disabled=true;
   try{
-   const fd=new FormData();fd.append('file',file);
+   const bitmap=await createImageBitmap(file);
+   const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const context=canvas.getContext('2d');
+   if(!context)throw Error('Your browser could not prepare this image.');
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   bitmap.close();
+   const compressed=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Image compression failed.')),'image/webp',0.82));
+   if(compressed.size>2*1024*1024)throw Error('Compressed image is still larger than 2 MB. Choose a simpler or smaller image.');
+   uploadStatus.textContent='Uploading compressed WebP ('+(file.size/1024).toFixed(0)+' KB → '+(compressed.size/1024).toFixed(0)+' KB)…';
+   const fd=new FormData();fd.append('file',compressed,'product-image.webp');
    const response=await fetch('/api/admin/media',{method:'POST',credentials:'same-origin',body:fd});
    const result=await response.json().catch(()=>({error:'Unexpected server response'}));
    if(!response.ok)throw Error(result.error||'Image upload failed.');
-   form.elements.image_url.value=result.key;previewImage(result.key);uploadStatus.textContent='Image uploaded to R2 successfully.';
+   form.elements.image_url.value=result.key;previewImage(result.key);uploadStatus.textContent='Compressed WebP uploaded ('+(compressed.size/1024).toFixed(0)+' KB).';
   }catch(error){uploadStatus.textContent=error.message;notify(error.message,true)}
   finally{imageFile.disabled=false}
  });
